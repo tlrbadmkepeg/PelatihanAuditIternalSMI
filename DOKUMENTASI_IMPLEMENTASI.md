@@ -56,6 +56,34 @@ hanya jatuh ke font fallback (Georgia/Arial) tanpa error fungsional.
 
 ---
 
+## 2a. Pembelajaran Berurutan (Sequential Lock) — Tidak Dapat Dilewati
+
+Modul dan layar di dalamnya dikunci secara berurutan, ditegakkan pada **dua lapis**:
+
+1. **Lapis routing/fungsi** — fungsi `openModule(id)` di `app.js` menolak membuka modul
+   yang belum unlocked (`isModuleUnlocked(id)`) terlepas dari cara pemanggilannya (klik
+   kartu modul, `continueLearningBtn`, atau pemanggilan fungsi langsung dari console).
+   Modul 1 selalu terbuka; Modul N>1 terbuka hanya jika Modul N-1 berstatus SELESAI, atau
+   Modul N sendiri sudah pernah dibuka sebelumnya (agar peserta tetap bisa kembali).
+2. **Lapis layar-per-layar** — di dalam satu modul, tombol "Lanjut"/"Tandai Modul
+   Selesai" dikunci (`disabled` **dan** divalidasi ulang di dalam fungsi click handler,
+   bukan hanya lewat atribut HTML) sampai komponen wajib pada layar tersebut dipenuhi:
+   seluruh kartu Benar/Keliru dibuka, pilihan simulasi/studi kasus dipilih, refleksi
+   diisi, dan setiap Knowledge Check dijawab. Jawaban Knowledge Check maupun simulasi
+   langsung dikoreksi (status Benar/Belum Tepat, feedback, dan jawaban yang benar dari
+   sistem ditampilkan seketika).
+
+Jika peserta mencoba membuka modul yang masih terkunci, aplikasi menampilkan notifikasi:
+*"Selesaikan Modul sebelumnya terlebih dahulu untuk membuka modul ini."* Modul yang sudah
+SELESAI tetap bisa dibuka kembali kapan saja untuk mengulang materi.
+
+Pengujian otomatis (Playwright) telah memverifikasi: kartu modul terkunci menampilkan
+badge "TERKUNCI", klik pada modul terkunci diblokir dan memunculkan notifikasi,
+pemanggilan `openModule()` langsung tetap diblokir, tombol Lanjut tetap disabled bila
+hanya sebagian Benar/Keliru dijawab, refleksi kosong memblokir lanjut, Knowledge Check
+yang belum dijawab memblokir lanjut, status tetap tersimpan setelah refresh, dan Ujian
+Akhir tetap hanya terbuka setelah seluruh 12 modul berstatus SELESAI.
+
 ## 3. Cara Publikasi ke GitHub Pages
 
 1. Buat repository baru di GitHub (publik atau privat dengan GitHub Pages aktif).

@@ -375,6 +375,39 @@ button { font-family: inherit; cursor: pointer; }
 .glossary-item strong { color: var(--navy-800); display: block; margin-bottom: .3rem; font-size: .92rem; }
 .glossary-item p { font-size: .86rem; margin: 0; color: var(--ink-soft); }
 
+/* ---------------- Toast (pesan modul terkunci) ---------------- */
+
+#app-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  transform: translate(-50%, 20px);
+  background: var(--navy-900);
+  color: #fff;
+  border: 1px solid var(--gold-500);
+  padding: .85rem 1.4rem;
+  border-radius: 10px;
+  font-size: .88rem;
+  font-weight: 600;
+  box-shadow: var(--shadow);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .25s ease, transform .25s ease;
+  z-index: 999;
+  max-width: 90vw;
+  text-align: center;
+}
+#app-toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* ---------------- Locked module cards ---------------- */
+
+.module-card.locked { opacity: .62; background: var(--cream); border-top-color: var(--cream-dark); }
+.module-card.locked .module-title { color: var(--ink-soft); }
+.module-card.locked .module-badge { background: #e7e3da; color: #8a8474; }
+.module-card.locked .module-icon { filter: grayscale(1); }
+.module-card.locked .module-open-btn { border-color: var(--ink-soft); color: var(--ink-soft); cursor: not-allowed; }
+.module-card.locked .module-open-btn:hover { background: transparent; color: var(--ink-soft); }
+
 /* ---------------- Responsive ---------------- */
 
 @media (max-width: 640px) {

@@ -54,6 +54,37 @@ function formatTanggalID(date) {
   return `${date.getDate()} ${BULAN_ID[date.getMonth()]} ${date.getFullYear()}`;
 }
 
+/* ------------------------- TOAST (pesan modul terkunci, dsb) ------------------------- */
+
+let toastTimer = null;
+function showToast(message) {
+  let el = document.getElementById("app-toast");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "app-toast";
+    document.body.appendChild(el);
+  }
+  el.textContent = message;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 3200);
+}
+
+/* ------------------------- SEQUENTIAL MODULE LOCK ------------------------- */
+/* Modul 1 selalu terbuka. Modul N>1 hanya terbuka apabila modul (N-1) berstatus
+   SELESAI, ATAU modul N sendiri sudah pernah dibuka sebelumnya (SEDANG_DIPELAJARI/
+   SELESAI) sehingga peserta tetap bisa kembali membuka modul yang sudah diakses. */
+
+function isModuleUnlocked(id) {
+  if (id === 1) return true;
+  if (!STATE.modules[id]) return false;
+  if (STATE.modules[id].status !== "BELUM_DIMULAI") return true;
+  const prev = STATE.modules[id - 1];
+  return !!prev && prev.status === "SELESAI";
+}
+
+const LOCKED_MODULE_MESSAGE = "Selesaikan Modul sebelumnya terlebih dahulu untuk membuka modul ini.";
+
 /* ------------------------------ ROUTING ------------------------------ */
 
 const views = ["welcome", "dashboard", "module", "exam", "examresult", "certificate", "referensi"];
@@ -152,16 +183,19 @@ function renderDashboard() {
   grid.innerHTML = "";
   MODULES.forEach(m => {
     const st = STATE.modules[m.id].status;
+    const unlocked = isModuleUnlocked(m.id);
     const card = document.createElement("div");
-    card.className = "module-card status-" + st.toLowerCase();
+    card.className = "module-card status-" + st.toLowerCase() + (unlocked ? "" : " locked");
+    const badge = unlocked ? statusLabel(st) : "TERKUNCI";
+    const btnLabel = !unlocked ? "🔒 Terkunci" : (st === "BELUM_DIMULAI" ? "Mulai Modul" : st === "SELESAI" ? "Buka Kembali" : "Lanjutkan");
     card.innerHTML = `
       <div class="module-card-top">
-        <span class="module-icon">${m.icon}</span>
-        <span class="module-badge">${statusLabel(st)}</span>
+        <span class="module-icon">${unlocked ? m.icon : "🔒"}</span>
+        <span class="module-badge">${badge}</span>
       </div>
       <div class="module-num">Modul ${m.id}</div>
       <div class="module-title">${m.title}</div>
-      <button class="btn btn-outline btn-small module-open-btn">${st === "BELUM_DIMULAI" ? "Mulai Modul" : st === "SELESAI" ? "Buka Kembali" : "Lanjutkan"}</button>
+      <button class="btn btn-outline btn-small module-open-btn">${btnLabel}</button>
     `;
     card.querySelector(".module-open-btn").addEventListener("click", () => openModule(m.id));
     grid.appendChild(card);
@@ -202,6 +236,12 @@ let currentScreens = [];
 let currentScreenIdx = 0;
 let temuanDraft = {};
 
+/* moduleAnswers: state sesi (tidak dipersist) yang melacak apakah komponen wajib
+   pada modul yang sedang dibuka telah dipenuhi peserta — dipakai untuk mengunci
+   tombol "Lanjut"/"Modul Berikutnya" dan untuk memulihkan tampilan saat peserta
+   menekan "Kembali" ke layar yang sudah pernah dijawab. */
+let moduleAnswers = { bk: [], kc: {}, sim: null, refleksi: "" };
+
 function buildScreens(mod) {
   const screens = [];
   screens.push({ type: "hook" });
@@ -221,6 +261,12 @@ function buildScreens(mod) {
 }
 
 function openModule(id) {
+  // Validasi kunci di level fungsi/routing, bukan hanya tampilan tombol — mencegah
+  // modul dilewati lewat pemanggilan fungsi langsung, bukan hanya klik UI.
+  if (!isModuleUnlocked(id)) {
+    showToast(LOCKED_MODULE_MESSAGE);
+    return;
+  }
   currentModule = MODULES.find(m => m.id === id);
   currentScreens = buildScreens(currentModule);
   const saved = STATE.modules[id];
@@ -230,8 +276,31 @@ function openModule(id) {
   }
   STATE.lastOpenedModuleId = id;
   saveState();
+
+  moduleAnswers = { bk: new Array(currentModule.benarKeliru.length).fill(false), kc: {}, sim: null, refleksi: "" };
+
   renderModuleScreen();
   showView("module");
+}
+
+function screenNeedsGate(screen) {
+  return screen.type === "benarkeliru" || screen.type === "simulasi" || screen.type === "refleksi" || screen.type === "kc";
+}
+
+function isScreenGateSatisfied(screen, mod) {
+  if (screen.type === "benarkeliru") return moduleAnswers.bk.every(Boolean);
+  if (screen.type === "simulasi") return moduleAnswers.sim !== null;
+  if (screen.type === "refleksi") return (moduleAnswers.refleksi || "").trim().length > 0;
+  if (screen.type === "kc") return Object.prototype.hasOwnProperty.call(moduleAnswers.kc, screen.index);
+  return true;
+}
+
+function updateNextBtnGateState() {
+  const screen = currentScreens[currentScreenIdx];
+  const nextBtn = document.getElementById("moduleNextBtn");
+  const gated = screenNeedsGate(screen) && !isScreenGateSatisfied(screen, currentModule);
+  nextBtn.disabled = gated;
+  nextBtn.title = gated ? "Selesaikan bagian ini terlebih dahulu untuk melanjutkan." : "";
 }
 
 function renderModuleScreen() {
@@ -250,6 +319,7 @@ function renderModuleScreen() {
   document.getElementById("moduleBackBtn").style.visibility = currentScreenIdx === 0 ? "hidden" : "visible";
   const nextBtn = document.getElementById("moduleNextBtn");
   nextBtn.textContent = currentScreenIdx === currentScreens.length - 1 ? "Tandai Modul Selesai & Kembali" : "Lanjut →";
+  updateNextBtnGateState();
 
   STATE.modules[mod.id].screenIndex = currentScreenIdx;
   saveState();
@@ -284,10 +354,10 @@ function renderScreenHTML(screen, mod) {
     case "benarkeliru":
       return `<div class="screen">
         <h3>Benar atau Keliru?</h3>
-        <p class="screen-sub">Klik setiap kartu untuk memeriksa jawaban Anda.</p>
+        <p class="screen-sub">Klik setiap kartu untuk memeriksa jawaban Anda. Seluruh kartu wajib dibuka untuk melanjutkan.</p>
         <div class="flip-grid">
           ${mod.benarKeliru.map((bk, i) => `
-            <div class="flip-card" data-bk-index="${i}">
+            <div class="flip-card${moduleAnswers.bk[i] ? ' flipped' : ''}" data-bk-index="${i}">
               <div class="flip-inner">
                 <div class="flip-front"><span class="flip-q">${bk.statement}</span><span class="flip-hint">Klik untuk lihat jawaban</span></div>
                 <div class="flip-back ${bk.answer ? 'bk-true' : 'bk-false'}">
@@ -306,11 +376,12 @@ function renderScreenHTML(screen, mod) {
       return `<div class="screen">
         <h3>Refleksi Singkat</h3>
         <p class="screen-sub">${mod.refleksi}</p>
-        <textarea id="refleksiInput" class="reflect-box" rows="5" placeholder="Tuliskan refleksi Anda di sini (opsional, tersimpan di perangkat ini)"></textarea>
+        <p class="screen-sub"><em>Tuliskan refleksi Anda untuk melanjutkan ke bagian berikutnya.</em></p>
+        <textarea id="refleksiInput" class="reflect-box" rows="5" placeholder="Tuliskan refleksi Anda di sini (tersimpan selama sesi ini)">${moduleAnswers.refleksi || ""}</textarea>
       </div>`;
     case "kc": {
       const q = mod.knowledgeCheck[screen.index];
-      return renderKnowledgeCheck(q, "kc-" + mod.id + "-" + screen.index);
+      return renderKnowledgeCheck(q, "kc-" + mod.id + "-" + screen.index, moduleAnswers.kc[screen.index]);
     }
     case "rangkuman":
       return `<div class="screen">
@@ -336,18 +407,29 @@ function renderInfografis() {
   </div>`;
 }
 
-function renderKnowledgeCheck(q, uid) {
+function renderKnowledgeCheck(q, uid, priorAnswer) {
+  const answered = priorAnswer !== undefined && priorAnswer !== null;
   return `<div class="screen">
     <h3>Knowledge Check</h3>
+    <p class="screen-sub">Jawaban akan langsung dikoreksi. Wajib dijawab untuk melanjutkan.</p>
     <p class="kc-question">${q.q}</p>
-    <div class="kc-options" data-uid="${uid}">
-      ${q.options.map((opt, i) => `<button class="kc-option" data-idx="${i}">${opt}</button>`).join("")}
+    <div class="kc-options${answered ? ' answered' : ''}" data-uid="${uid}">
+      ${q.options.map((opt, i) => {
+        let cls = "kc-option";
+        if (answered) {
+          if (i === q.correct) cls += " correct";
+          else if (i === priorAnswer) cls += " incorrect";
+        }
+        return `<button class="${cls}" data-idx="${i}" ${answered ? "disabled" : ""}>${opt}</button>`;
+      }).join("")}
     </div>
-    <div class="kc-feedback" id="fb-${uid}" style="display:none;"></div>
+    <div class="kc-feedback ${answered ? (priorAnswer === q.correct ? 'fb-correct' : 'fb-incorrect') : ''}" id="fb-${uid}" style="display:${answered ? 'block' : 'none'};">${answered ? ((priorAnswer === q.correct ? "Benar. " : "Belum tepat. ") + q.feedback) : ""}</div>
   </div>`;
 }
 
 function renderSimulasiScreen(kasus) {
+  const answeredIdx = moduleAnswers.sim;
+  const answered = answeredIdx !== null && answeredIdx !== undefined;
   return `<div class="screen simulasi-screen">
     <div class="screen-eyebrow">Simulasi Audit — Anda berperan sebagai AUDITOR</div>
     <h3>${kasus.judul}</h3>
@@ -361,13 +443,21 @@ function renderSimulasiScreen(kasus) {
     </div>
     <div class="sim-question-box">
       <h4>G/H. Pertanyaan &amp; Pilihan Tindakan Auditor</h4>
+      <p class="screen-sub">Wajib memilih satu tindakan untuk melanjutkan.</p>
       <p class="kc-question">${kasus.pertanyaan}</p>
-      <div class="sim-options">
-        ${kasus.pilihan.map((p, i) => `<button class="sim-option" data-idx="${i}">${String.fromCharCode(65 + i)}. ${p.text}</button>`).join("")}
+      <div class="sim-options${answered ? ' answered' : ''}">
+        ${kasus.pilihan.map((p, i) => {
+          let cls = "sim-option";
+          if (answered) {
+            if (p.correct) cls += " correct";
+            else if (i === answeredIdx) cls += " incorrect";
+          }
+          return `<button class="${cls}" data-idx="${i}" ${answered ? "disabled" : ""}>${String.fromCharCode(65 + i)}. ${p.text}</button>`;
+        }).join("")}
       </div>
-      <div class="sim-feedback" id="sim-fb" style="display:none;"></div>
+      <div class="sim-feedback ${answered ? (kasus.pilihan[answeredIdx].correct ? 'fb-correct' : 'fb-incorrect') : ''}" id="sim-fb" style="display:${answered ? 'block' : 'none'};">${answered ? kasus.pilihan[answeredIdx].feedback : ""}</div>
     </div>
-    <div class="sim-lanjutan" id="sim-lanjutan" style="display:none;">
+    <div class="sim-lanjutan" id="sim-lanjutan" style="display:${answered ? 'block' : 'none'};">
       <h4>I/J. Kesimpulan</h4>
       <p>${kasus.lanjutan}</p>
     </div>
@@ -399,7 +489,12 @@ function renderLatihanTemuanScreen(kasus) {
 function wireScreenInteractions(screen, mod, container) {
   if (screen.type === "benarkeliru") {
     container.querySelectorAll(".flip-card").forEach(card => {
-      card.addEventListener("click", () => card.classList.toggle("flipped"));
+      card.addEventListener("click", () => {
+        card.classList.toggle("flipped");
+        const i = parseInt(card.dataset.bkIndex, 10);
+        moduleAnswers.bk[i] = true; // "sudah dibuka minimal sekali" — tidak terkunci ulang jika ditutup lagi
+        updateNextBtnGateState();
+      });
     });
   }
   if (screen.type === "kc") {
@@ -421,6 +516,9 @@ function wireScreenInteractions(screen, mod, container) {
         fb.style.display = "block";
         fb.className = "kc-feedback " + (correct ? "fb-correct" : "fb-incorrect");
         fb.textContent = (correct ? "Benar. " : "Belum tepat. ") + q.feedback;
+
+        moduleAnswers.kc[screen.index] = idx;
+        updateNextBtnGateState();
       });
     });
   }
@@ -444,7 +542,17 @@ function wireScreenInteractions(screen, mod, container) {
         fb.className = "sim-feedback " + (pilihan.correct ? "fb-correct" : "fb-incorrect");
         fb.textContent = pilihan.feedback;
         lanjutan.style.display = "block";
+
+        moduleAnswers.sim = idx;
+        updateNextBtnGateState();
       });
+    });
+  }
+  if (screen.type === "refleksi") {
+    const input = container.querySelector("#refleksiInput");
+    input.addEventListener("input", () => {
+      moduleAnswers.refleksi = input.value;
+      updateNextBtnGateState();
     });
   }
   if (screen.type === "latihanTemuan") {
@@ -462,6 +570,14 @@ function wireModuleNav() {
     }
   });
   document.getElementById("moduleNextBtn").addEventListener("click", () => {
+    // Validasi ulang di level fungsi (bukan hanya atribut disabled pada tombol) —
+    // mencegah peserta melewati komponen wajib modul, termasuk lewat pemicu non-UI.
+    const screen = currentScreens[currentScreenIdx];
+    if (screenNeedsGate(screen) && !isScreenGateSatisfied(screen, currentModule)) {
+      showToast("Selesaikan bagian ini terlebih dahulu sebelum melanjutkan.");
+      updateNextBtnGateState();
+      return;
+    }
     if (currentScreenIdx < currentScreens.length - 1) {
       currentScreenIdx++;
       renderModuleScreen();
