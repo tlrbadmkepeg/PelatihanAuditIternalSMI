@@ -94,10 +94,6 @@ function showView(name) {
     const el = document.getElementById("view-" + v);
     if (el) el.classList.toggle("active", v === name);
   });
-  // Teks status draft/review hanya disembunyikan di halaman awal (welcome);
-  // tetap tampil di halaman lain sesuai instruksi perbaikan.
-  const footerNote = document.querySelector(".app-footer-note");
-  if (footerNote) footerNote.style.display = name === "welcome" ? "none" : "";
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 

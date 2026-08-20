@@ -88,7 +88,7 @@ button { font-family: inherit; cursor: pointer; }
   color: var(--ink-soft);
   font-size: .82rem;
 }
-.app-footer-note { font-size: .74rem; opacity: .75; margin-top: .2rem; }
+.app-footer p { margin: 0; }
 
 /* ---------------- View switching ---------------- */
 
