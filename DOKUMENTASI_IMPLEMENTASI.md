@@ -26,7 +26,7 @@ Istilah resmi yang digunakan secara konsisten: **"Sistem Manajemen Integrasi (SM
 Program ini terpisah dari, dan tidak dicampur dengan, e-learning "Awareness SMI" —
 template sertifikat, nomor sertifikat, dan struktur modul yang digunakan adalah
 **khusus program Audit Internal** (`Sertifikat_AISMI_2026.pdf`, nomor berformat
-`AI-SMI-BPSDMP-2026-XXXXX`).
+`AI-SMI-BPSDMP-2026-XXXX`).
 
 ---
 
@@ -125,8 +125,8 @@ Data yang disimpan per perangkat/browser:
   tidak dapat dipulihkan dari sisi aplikasi ini.
 - **Keunikan nomor sertifikat** hanya dijamin dalam lingkup satu perangkat/browser (via
   `usedCertNumbers`). Karena tidak ada database pusat, secara teoritis dua peserta di
-  dua perangkat berbeda **dapat** memperoleh nomor lima digit acak yang sama, meskipun
-  probabilitasnya kecil (1 dari 90.000 kombinasi per tahun terbit). Pengujian internal
+  dua perangkat berbeda **dapat** memperoleh nomor empat digit acak yang sama, meskipun
+  probabilitasnya kecil (1 dari 9.000 kombinasi per tahun terbit). Pengujian internal
   (lihat Bagian 6) mengonfirmasi dua peserta berbeda pada dua sesi browser terpisah
   menghasilkan nomor yang berbeda, namun ini **bukan jaminan formal keunikan lintas
   seluruh peserta program**.

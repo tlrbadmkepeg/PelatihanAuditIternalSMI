@@ -94,6 +94,10 @@ function showView(name) {
     const el = document.getElementById("view-" + v);
     if (el) el.classList.toggle("active", v === name);
   });
+  // Teks status draft/review hanya disembunyikan di halaman awal (welcome);
+  // tetap tampil di halaman lain sesuai instruksi perbaikan.
+  const footerNote = document.querySelector(".app-footer-note");
+  if (footerNote) footerNote.style.display = name === "welcome" ? "none" : "";
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
@@ -733,7 +737,7 @@ function generateCertNumber(year) {
   let num, full;
   let guard = 0;
   do {
-    num = Math.floor(10000 + Math.random() * 90000);
+    num = Math.floor(1000 + Math.random() * 9000); // 4 digit: 1000-9999
     full = `${CERT_NUMBER_PREFIX}-${year}-${num}`;
     guard++;
   } while (STATE.usedCertNumbers.includes(full) && guard < 200);
@@ -840,7 +844,7 @@ function drawCertPage1(canvas) {
 
   // Nomor sertifikat
   ctx.textAlign = "left";
-  const num = STATE.nomorSertifikat || `${CERT_NUMBER_PREFIX}-${new Date().getFullYear()}-00000`;
+  const num = STATE.nomorSertifikat || `${CERT_NUMBER_PREFIX}-${new Date().getFullYear()}-0000`;
   const numSize = fitFontSize(ctx, num, 285 * S, "'Courier New', monospace", "700", 24 * S, 12 * S);
   ctx.font = `700 ${numSize}px 'Courier New', monospace`;
   ctx.fillStyle = "#141e46";
