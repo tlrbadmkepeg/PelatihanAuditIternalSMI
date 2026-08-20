@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pelatihan Audit Internal SMI BPSDMP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="app-header">
+  <div class="app-header-inner">
+    <div class="app-header-brand">
+      <div class="app-header-titles">
+        <span class="app-header-kop">Kementerian Perdagangan RI — BPSDMP</span>
+        <span class="app-header-title">Pelatihan Audit Internal Sistem Manajemen Integrasi</span>
+      </div>
+    </div>
+    <div class="app-header-badges">
+      <span class="iso-badge">ISO 19011:2026</span>
+      <span class="iso-badge iso-badge-alt">9001 · 37001 · 21001</span>
+    </div>
+  </div>
+</header>
+
+<main id="app-main">
+
+  <!-- ============ VIEW: WELCOME ============ -->
+  <section id="view-welcome" class="view active">
+    <div class="welcome-wrap">
+      <div class="welcome-card">
+        <div class="welcome-eyebrow">SELAMAT DATANG</div>
+        <h1>Pelatihan Audit Internal<br>Sistem Manajemen Integrasi BPSDMP</h1>
+        <p class="welcome-sub">Berbasis ISO 19011:2026 — mencakup audit internal terintegrasi ISO 9001:2015, ISO 37001:2025, dan ISO 21001:2025.</p>
+
+        <label class="welcome-label" for="nameInput">Nama Lengkap Peserta</label>
+        <input type="text" id="nameInput" class="welcome-input" placeholder="MASUKKAN NAMA LENGKAP" autocomplete="name">
+        <p class="welcome-hint">Nama akan otomatis ditampilkan dalam huruf kapital dan digunakan pada dashboard, hasil ujian, serta sertifikat kelulusan.</p>
+
+        <button id="startLearningBtn" class="btn btn-primary btn-large">MULAI PEMBELAJARAN</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ VIEW: DASHBOARD ============ -->
+  <section id="view-dashboard" class="view">
+    <div class="dashboard-wrap">
+      <div class="dashboard-hero">
+        <div class="dashboard-hero-text">
+          <div class="dashboard-eyebrow">AUDIT INTERNAL SISTEM MANAJEMEN INTEGRASI</div>
+          <div class="dashboard-iso-line">ISO 9001:2015 &nbsp;|&nbsp; ISO 37001:2025 &nbsp;|&nbsp; ISO 21001:2025 &nbsp;·&nbsp; Berbasis ISO 19011:2026</div>
+          <div class="dashboard-name-row">
+            <span>Nama Peserta: <strong id="participantName">-</strong></span>
+            <button id="changeNameBtn" class="btn-link">Ubah nama</button>
+          </div>
+        </div>
+        <div class="dashboard-progress-ring">
+          <span id="progressPct">0%</span>
+          <span class="progress-ring-label">Progres</span>
+        </div>
+      </div>
+
+      <div class="progress-bar-track"><div id="progressBarFill" class="progress-bar-fill"></div></div>
+      <div class="dashboard-actions-row">
+        <button id="continueLearningBtn" class="btn btn-outline" style="display:none;">LANJUTKAN PEMBELAJARAN</button>
+        <button id="referensiBtn" class="btn btn-text">Lihat Glosarium &amp; Referensi Auditor</button>
+      </div>
+
+      <h2 class="section-heading">Modul Pelatihan</h2>
+      <div id="moduleGrid" class="module-grid"></div>
+
+      <div class="exam-section">
+        <div class="exam-section-text">
+          <h2 class="section-heading">Ujian Akhir Audit Internal SMI</h2>
+          <p id="examGateNote" class="exam-gate-note"></p>
+        </div>
+        <button id="examBtn" class="btn btn-primary btn-large" disabled>UJIAN AKHIR</button>
+      </div>
+
+      <div id="certDashboardSection" class="cert-dashboard-section" style="display:none;">
+        <div>
+          <h2 class="section-heading">Sertifikat Kelulusan</h2>
+          <p class="exam-gate-note">Anda telah dinyatakan LULUS. Sertifikat Anda siap dilihat dan diunduh.</p>
+        </div>
+        <button id="certFromDashboardBtn" class="btn btn-primary btn-large">SERTIFIKAT</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ VIEW: MODULE ============ -->
+  <section id="view-module" class="view">
+    <div class="module-wrap">
+      <div class="module-topbar">
+        <button id="moduleExitBtn" class="btn-link">← Kembali ke Dashboard</button>
+        <h2 id="moduleViewTitle" class="module-view-title"></h2>
+      </div>
+      <div class="progress-bar-track small"><div id="moduleProgressFill" class="progress-bar-fill"></div></div>
+      <div id="moduleProgressLabel" class="module-progress-label"></div>
+
+      <div id="moduleScreenContent" class="module-screen-content"></div>
+
+      <div class="module-navbar">
+        <button id="moduleBackBtn" class="btn btn-outline">← Kembali</button>
+        <button id="moduleNextBtn" class="btn btn-primary">Lanjut →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ VIEW: EXAM ============ -->
+  <section id="view-exam" class="view">
+    <div class="module-wrap">
+      <div class="module-topbar">
+        <button id="examExitBtn" class="btn-link">← Keluar Ujian</button>
+        <h2 class="module-view-title">Ujian Akhir Audit Internal SMI BPSDMP</h2>
+      </div>
+      <div class="progress-bar-track small"><div id="examProgressFill" class="progress-bar-fill"></div></div>
+      <div class="module-progress-label">
+        <span id="examProgressLabel"></span>
+        <span id="examAnsweredLabel" class="exam-answered-label"></span>
+      </div>
+
+      <div id="examQuestionBox" class="module-screen-content"></div>
+
+      <div class="module-navbar">
+        <button id="examPrevBtn" class="btn btn-outline">← Sebelumnya</button>
+        <button id="examNextBtn" class="btn btn-primary">Soal Berikutnya →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ VIEW: EXAM RESULT ============ -->
+  <section id="view-examresult" class="view">
+    <div class="welcome-wrap">
+      <div class="welcome-card" id="examResultBox"></div>
+    </div>
+  </section>
+
+  <!-- ============ VIEW: CERTIFICATE ============ -->
+  <section id="view-certificate" class="view">
+    <div class="cert-wrap">
+      <div class="module-topbar">
+        <button id="certBackBtn" class="btn-link">← Kembali ke Dashboard</button>
+        <h2 class="module-view-title">Sertifikat Kelulusan</h2>
+      </div>
+      <p class="cert-meta">No. Sertifikat: <strong id="certNumberDisplay">-</strong> &nbsp;·&nbsp; Tanggal Kelulusan: <strong id="certDateDisplay">-</strong></p>
+      <div class="cert-preview-grid">
+        <div class="cert-page-preview"><canvas id="certCanvas1"></canvas></div>
+        <div class="cert-page-preview"><canvas id="certCanvas2"></canvas></div>
+      </div>
+      <button id="downloadCertBtn" class="btn btn-primary btn-large">UNDUH SERTIFIKAT (PDF)</button>
+    </div>
+  </section>
+
+  <!-- ============ VIEW: REFERENSI ============ -->
+  <section id="view-referensi" class="view">
+    <div class="module-wrap">
+      <div class="module-topbar">
+        <button id="referensiBackBtn" class="btn-link">← Kembali ke Dashboard</button>
+        <h2 class="module-view-title">Glosarium &amp; Referensi Auditor</h2>
+      </div>
+      <div class="module-screen-content">
+        <h3>Glosarium Inti</h3>
+        <div id="glossaryGrid" class="glossary-grid"></div>
+        <h3 style="margin-top:2rem;">Bank Pertanyaan Wawancara Auditor</h3>
+        <ul id="interviewBank" class="check-list"></ul>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="app-footer">
+  <p>Kementerian Perdagangan Republik Indonesia — Badan Pengembangan Sumber Daya Manusia Perdagangan (BPSDMP)</p>
+  <p class="app-footer-note">Materi merupakan DRAFT pengembangan e-learning dan perlu direview oleh Tim SMI/FKAP sebelum digunakan secara resmi.</p>
+</footer>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
